@@ -1,0 +1,676 @@
+Create an educational interactive web game called **“VQE Mountain Quest: H₂ Ground State”**.
+
+## CORE GOAL
+
+Teach beginners what **Variational Quantum Eigensolver (VQE)** is through gameplay.
+
+The player explores a mountain valley representing the **energy landscape of the H₂ molecule**.
+
+The goal is to **rotate theta values**, reduce molecular energy, and reach the **lowest valley (ground state)** to unlock the treasure.
+
+This should feel like an educational mountain adventure game — not a futuristic dashboard.
+
+---
+
+# TECH STACK
+
+Use:
+
+* React + Vite
+* Tailwind CSS
+* JavaScript only
+* Responsive desktop + mobile
+* No backend
+* Clean component structure
+* Smooth animations only where useful
+* Keep UI clean and understandable
+
+Very important:
+
+This is an **interactive educational game**, not a video animation.
+
+---
+
+# VISUAL STYLE
+
+Theme:
+
+**Natural mountain adventure**
+
+Background:
+
+* Beautiful mountain valley
+* Green hills
+* Snow peaks in distance
+* Blue sky
+* Soft clouds
+* Daylight atmosphere
+* Clean educational style
+
+Avoid:
+
+* Dark futuristic UI
+* Cyberpunk themes
+* Neon-heavy visuals
+* Complex sci-fi dashboards
+
+The world should feel like:
+
+> “Searching for hidden treasure in the mountains”
+
+because the mountain visually represents **energy minimization**.
+
+Color palette:
+
+* Greens
+* Earth browns
+* Sky blue
+* Soft gold for treasure
+* Slight quantum accent colors only in UI
+
+---
+
+# EDUCATIONAL METAPHOR
+
+Map concepts:
+
+Mountain = Energy landscape
+
+High mountain = High energy
+
+Valley = Lower energy
+
+Deepest valley = Ground state energy
+
+Treasure = Lowest energy solution
+
+Theta values = Steering direction
+
+Optimizer angels = Helpful mountain guides
+
+Footprints = Optimization path
+
+---
+
+# REAL H₂ ENERGY MODEL
+
+Use a **real educational H₂ Hamiltonian**, not fake energy logic.
+
+Hamiltonian:
+
+H = c0 I + c1 Z0 + c2 Z1 + c3 Z0Z1 + c4 X0X1
+
+Constants:
+
+c0 = -1.052373245772859
+
+c1 = 0.39793742484318045
+
+c2 = -0.39793742484318045
+
+c3 = -0.01128010425623538
+
+c4 = 0.18093119978423156
+
+Approximate exact ground energy:
+
+-1.857275
+
+---
+
+# QUANTUM ANSATZ
+
+Initial state:
+
+|01⟩
+
+Apply:
+
+1. Ry(theta1) on qubit 0
+2. Ry(theta2) on qubit 1
+3. CNOT(control=0, target=1)
+
+Use basis order:
+
+|00⟩, |01⟩, |10⟩, |11⟩
+
+Implement statevector manually in JavaScript.
+
+Calculate expectation values:
+
+<I>
+
+<Z0>
+
+<Z1>
+
+<Z0Z1>
+
+<X0X1>
+
+Then compute:
+
+Energy =
+c0<I> +
+c1<Z0> +
+c2<Z1> +
+c3<Z0Z1> +
+c4<X0X1>
+
+Energy updates live whenever theta changes.
+
+---
+
+# GAME FLOW
+
+## SCREEN 1 — START SCREEN
+
+Title:
+
+“VQE Mountain Quest”
+
+Subtitle:
+
+“Find the hidden ground-state treasure of the H₂ molecule.”
+
+Visual:
+
+Large scenic mountain background.
+
+Treasure hidden in distant valley.
+
+Buttons:
+
+* Start Quest
+
+---
+
+## SCREEN 2 — SIMPLE INTRO
+
+Very beginner-friendly explanation:
+
+“VQE searches for the lowest energy.”
+
+“A quantum circuit creates a trial state.”
+
+“Theta values rotate the state.”
+
+“Lower energy means a better quantum state.”
+
+“Optimizers help find better directions.”
+
+Button:
+
+“Enter Mountain”
+
+Keep it visually simple.
+
+---
+
+## SCREEN 3 — ANSATZ SELECTION
+
+Show 2 clean cards:
+
+### Simple Molecular Ansatz
+
+Description:
+
+“Clear beginner ansatz using rotations and entanglement.”
+
+Good for first-time learners.
+
+---
+
+### UCCSD-Inspired Path
+
+Description:
+
+“Chemistry-inspired learning path.”
+
+Important:
+
+Do NOT claim this is full real UCCSD.
+
+It is only a visual learning mode using the same simplified H₂ model.
+
+Button:
+
+“Continue Journey”
+
+---
+
+## SCREEN 4 — MAIN GAME SCREEN
+
+Split layout:
+
+LEFT SIDE:
+Mountain valley gameplay.
+
+RIGHT SIDE:
+Controls + learning panel.
+
+---
+
+# MOUNTAIN GAMEPLAY
+
+Create a clean mountain energy landscape.
+
+Visualize theta space as terrain.
+
+Player marker:
+
+Small explorer icon standing on the mountain.
+
+Treasure chest:
+
+Located near the lowest valley.
+
+Player movement:
+
+When theta changes,
+the explorer moves through the mountain terrain.
+
+Energy shown near player:
+
+Energy = -1.421
+
+---
+
+# THETA CONTROLS
+
+Instead of boring sliders:
+
+Create **rotating compass controls**.
+
+Two mountain compasses:
+
+θ1 compass
+
+θ2 compass
+
+User rotates them.
+
+Range:
+
+-π to +π
+
+Movement updates energy immediately.
+
+Also support slider fallback for mobile.
+
+Show:
+
+Current theta1
+
+Current theta2
+
+Current energy
+
+Best energy found
+
+Target energy:
+-1.857
+
+Progress toward treasure
+
+---
+
+# FEATURE 1 — HOT/COLD HINT SYSTEM
+
+Whenever theta changes:
+
+Show small live guidance.
+
+Examples:
+
+⬇️ Energy decreasing — you're going downhill!
+
+⬆️ Energy increasing — wrong direction.
+
+🔥 Very close to ground state!
+
+❄️ Far from minimum.
+
+Purpose:
+
+Help students intuitively understand:
+
+> VQE minimizes energy.
+
+without theory overload.
+
+---
+
+# FEATURE 2 — THETA FOOTPRINT TRAIL
+
+Very important.
+
+Show footprints/path behind player.
+
+Every theta update leaves trail markers.
+
+This visualizes optimization.
+
+Optimizer behavior differences:
+
+COBYLA:
+zig-zag trail
+
+SPSA:
+slightly noisy shaky trail
+
+SLSQP:
+smooth clean trail
+
+Purpose:
+
+Students immediately understand optimizer behavior visually.
+
+---
+
+# FEATURE 3 — “WHY ENERGY CHANGED” BOX
+
+Small expandable learning box.
+
+After theta updates:
+
+Explain simply.
+
+Example:
+
+“Why did energy change?”
+
+“Theta rotations changed the quantum state.”
+
+“The Hamiltonian measured a new energy.”
+
+“Lower energy means closer to the ground state.”
+
+Keep explanation tiny and beginner-friendly.
+
+---
+
+# FEATURE 4 — THETA COMPASS SYSTEM
+
+Theta controls must feel like game steering.
+
+Make them look like:
+
+Mountain explorer navigation compasses.
+
+Not boring scientific sliders.
+
+The player feels:
+
+> “I am steering through the energy landscape.”
+
+This is important for game feel.
+
+---
+
+# ANGEL HELPER SYSTEM
+
+Player asks for help manually.
+
+No auto animation.
+
+Each click = ONE optimizer step.
+
+Show helper cards.
+
+---
+
+## COBYLA ANGEL
+
+Role:
+
+Safe mountain guide.
+
+Description:
+
+“Good for unknown terrain.”
+
+Button:
+
+“Ask COBYLA”
+
+Behavior:
+
+Check nearby theta values.
+
+Move slightly toward lower-energy region.
+
+Slow but stable.
+
+Trail:
+
+zig-zag.
+
+Message:
+
+“COBYLA found a safer downhill path.”
+
+---
+
+## SPSA ANGEL
+
+Role:
+
+Storm guide.
+
+Description:
+
+“Works even in noisy terrain.”
+
+Button:
+
+“Ask SPSA”
+
+Behavior:
+
+Random perturbation estimate.
+
+Small noisy movement.
+
+Still tends downhill.
+
+Trail:
+
+slightly shaky.
+
+Message:
+
+“SPSA handled uncertainty and found a robust direction.”
+
+---
+
+## SLSQP ANGEL
+
+Role:
+
+Precision guide.
+
+Description:
+
+“Fast in clean simulations.”
+
+Button:
+
+“Ask SLSQP”
+
+Behavior:
+
+Use finite-difference gradient.
+
+Move theta downhill smoothly.
+
+Trail:
+
+smooth.
+
+Message:
+
+“SLSQP calculated the slope and suggested a precise move.”
+
+---
+
+# VQE LOOP PANEL
+
+Show clearly:
+
+1. Prepare trial state
+
+2. Measure energy
+
+3. Improve theta
+
+4. Repeat
+
+Highlight current step during interactions.
+
+Purpose:
+
+Student learns the VQE loop visually.
+
+---
+
+# HAMILTONIAN PANEL
+
+Collapsible only.
+
+Avoid overwhelming beginners.
+
+Title:
+
+“H₂ Energy Formula”
+
+Show:
+
+H = c0I + c1Z0 + c2Z1 + c3Z0Z1 + c4X0X1
+
+Table:
+
+Term | Coefficient | Expectation | Contribution
+
+Live updates.
+
+---
+
+# TREASURE UNLOCK
+
+Unlock condition:
+
+Energy <= -1.84
+
+Show celebration modal.
+
+Title:
+
+“Treasure Unlocked!”
+
+Message:
+
+“You found a low-energy quantum state using VQE.”
+
+Show:
+
+Best energy
+
+Exact energy:
+-1.857275
+
+Theta1
+
+Theta2
+
+Most used angel
+
+Steps taken
+
+Final explanation:
+
+“VQE works by preparing a quantum state, measuring energy, and improving theta values until energy becomes minimal.”
+
+Buttons:
+
+* Continue Exploring
+* Reset Quest
+* Try Another Ansatz
+
+---
+
+# MOBILE EXPERIENCE
+
+Responsive.
+
+Desktop:
+side-by-side layout.
+
+Mobile:
+stack vertically.
+
+Theta controls stay easy to use.
+
+---
+
+# FILE STRUCTURE
+
+src/App.jsx
+
+src/components/StartScreen.jsx
+
+src/components/IntroScreen.jsx
+
+src/components/AnsatzSelect.jsx
+
+src/components/GameScreen.jsx
+
+src/components/EnergyLandscape.jsx
+
+src/components/ThetaControls.jsx
+
+src/components/AngelHelpers.jsx
+
+src/components/VQELoopPanel.jsx
+
+src/components/HamiltonianPanel.jsx
+
+src/components/TreasureModal.jsx
+
+src/components/HotColdHint.jsx
+
+src/components/WhyEnergyChanged.jsx
+
+src/utils/h2Energy.js
+
+src/utils/optimizers.js
+
+---
+
+# IMPORTANT SCIENTIFIC NOTES
+
+This is an educational simplified H₂ model.
+
+Show a tiny note:
+
+“This simplified H₂ model teaches the intuition of VQE. Real molecular simulations use larger Hamiltonians and more advanced ansatz circuits.”
+
+---
+
+# FINAL REQUIREMENTS
+
+Generate the FULL working React project.
+
+No broken imports.
+
+No placeholder code.
+
+npm install and npm run dev must work immediately.
+
+Use clean comments explaining VQE logic.
+
+Game should feel educational, polished, clean, and memorable.
+
+A beginner should finish the game and say:
+
+“Ohhh… VQE is just searching for the lowest energy valley.”
