@@ -1,0 +1,958 @@
+# VQE MOUNTAIN QUEST — MASTER PROMPT V3 (COMPLETE & PRODUCTION-READY)
+
+> Build a **fully working, scientifically correct, beautiful educational web game** called:
+>
+> # "VQE Mountain Quest: H₂ Ground State"
+
+---
+
+# PART 1 — VISION & PHILOSOPHY
+
+## What This Game Must Feel Like
+
+This game teaches Variational Quantum Eigensolver (VQE) to **complete beginners** — people who have never seen quantum computing before. It must feel like:
+
+> "Searching for hidden treasure in the mountains — where the mountain itself represents molecular energy."
+
+A student who finishes should immediately think:
+
+> "Ohhh… VQE is basically searching for the lowest energy valley."
+
+Do NOT make it feel like:
+- A textbook
+- A lecture
+- A sci-fi dashboard
+- A dark neon quantum terminal
+
+Make it feel like:
+- A gentle adventure game
+- Discovery and exploration
+- Warm, sunlit, beautiful
+- Something you'd show a curious 16-year-old
+
+---
+
+## Core VQE Concepts Taught Through Gameplay (in order of discovery)
+
+1. Molecules have energy — and that energy can be calculated
+2. We want the **lowest energy state** (the ground state)
+3. A quantum circuit creates a "trial" molecular state
+4. **Theta (θ) parameters** rotate qubits and control that state
+5. Changing theta changes the energy — like walking up or down a mountain
+6. **Optimizers** are guides that help you find downhill direction efficiently
+7. Different optimizers behave differently (smooth vs. noisy vs. precise)
+8. You can get stuck in a **local minimum** — a false valley that looks like the bottom
+9. VQE = keep improving theta until energy stops decreasing
+
+Each concept must be **revealed through play**, not explained upfront.
+
+---
+
+# PART 2 — TECH STACK
+
+## Requirements
+
+- **React + Vite** (JavaScript only, no TypeScript)
+- **Tailwind CSS** for styling
+- No backend, no server, no database
+- Runs with `npm install && npm run dev` immediately
+- Responsive: desktop (primary) + mobile (fallback layout)
+- No broken imports, no missing files, no placeholder components
+
+## File Structure (build exactly this)
+
+```
+vqe-mountain-quest/
+├── index.html
+├── vite.config.js
+├── tailwind.config.js
+├── package.json
+├── src/
+│   ├── main.jsx
+│   ├── App.jsx
+│   ├── components/
+│   │   ├── StartScreen.jsx
+│   │   ├── IntroScreen.jsx
+│   │   ├── AnsatzSelect.jsx
+│   │   ├── GameScreen.jsx
+│   │   ├── EnergyLandscape.jsx
+│   │   ├── ThetaControls.jsx
+│   │   ├── AngelHelpers.jsx
+│   │   ├── VQELoopPanel.jsx
+│   │   ├── HamiltonianPanel.jsx
+│   │   ├── TreasureModal.jsx
+│   │   ├── ReflectionScreen.jsx
+│   │   ├── HotColdHint.jsx
+│   │   ├── MiniMap.jsx
+│   │   ├── StateQualityMeter.jsx
+│   │   ├── FootprintTrail.jsx
+│   │   ├── WhyEnergyChanged.jsx
+│   │   └── OptimizerReplay.jsx
+│   └── utils/
+│       ├── h2Energy.js
+│       ├── optimizers.js
+│       ├── scoring.js
+│       └── storage.js
+```
+
+---
+
+# PART 3 — THE REAL H₂ QUANTUM PHYSICS (implement exactly)
+
+## 3.1 Hamiltonian
+
+```
+H = c0·I + c1·Z⊗I + c2·I⊗Z + c3·Z⊗Z + c4·X⊗X
+```
+
+Coefficients (exact, do not alter):
+```
+c0 = -1.052373245772859
+c1 =  0.39793742484318045
+c2 = -0.39793742484318045
+c3 = -0.01128010425623538
+c4 =  0.18093119978423156
+```
+
+Exact ground state energy: **-1.857275030202353**
+Exact ground state thetas (approximate): **θ1 ≈ 0.0, θ2 ≈ π** (and equivalents)
+
+---
+
+## 3.2 Ansatz Circuit (implement exactly)
+
+**Initial state:** |01⟩ = [0, 1, 0, 0] in {|00⟩, |01⟩, |10⟩, |11⟩} basis
+
+**Circuit steps:**
+1. Apply Ry(θ1) on qubit 0
+2. Apply Ry(θ2) on qubit 1
+3. Apply CNOT (control=0, target=1)
+
+**Statevector computation (write this exactly in h2Energy.js):**
+
+```javascript
+// h2Energy.js — exact implementation required
+
+export function computeStatevector(theta1, theta2) {
+  // Ry(θ) = [[cos(θ/2), -sin(θ/2)], [sin(θ/2), cos(θ/2)]]
+  const c1 = Math.cos(theta1 / 2), s1 = Math.sin(theta1 / 2);
+  const c2 = Math.cos(theta2 / 2), s2 = Math.sin(theta2 / 2);
+
+  // Initial state |01⟩ = [0, 1, 0, 0]
+  // After Ry(θ1) ⊗ Ry(θ2) on |01⟩:
+  // |ψ⟩ = Ry(θ1)|q0⟩ ⊗ Ry(θ2)|q1⟩
+  // where |q0⟩=|0⟩, |q1⟩=|1⟩
+  // Ry(θ1)|0⟩ = [c1, s1]
+  // Ry(θ2)|1⟩ = [-s2, c2]
+  // tensor product: [c1·(-s2), c1·c2, s1·(-s2), s1·c2]
+  let psi = [
+    -c1 * s2,  // |00⟩
+     c1 * c2,  // |01⟩
+    -s1 * s2,  // |10⟩
+     s1 * c2   // |11⟩
+  ];
+
+  // Apply CNOT (control=0, target=1): swaps |10⟩ and |11⟩
+  // CNOT: |00⟩→|00⟩, |01⟩→|01⟩, |10⟩→|11⟩, |11⟩→|10⟩
+  return [psi[0], psi[1], psi[3], psi[2]];
+}
+
+export function computeExpectations(psi) {
+  // psi = [a00, a01, a10, a11] (amplitudes, complex — use real only for this ansatz)
+  const p00 = psi[0] ** 2;  // |⟨00|ψ⟩|²
+  const p01 = psi[1] ** 2;
+  const p10 = psi[2] ** 2;
+  const p11 = psi[3] ** 2;
+
+  // ⟨I⟩ = 1 (always)
+  const expI = 1;
+
+  // ⟨Z0⟩ = p00 + p01 - p10 - p11
+  // (Z on qubit 0: +1 for |0x⟩, -1 for |1x⟩)
+  const expZ0 = p00 + p01 - p10 - p11;
+
+  // ⟨Z1⟩ = p00 - p01 + p10 - p11
+  // (Z on qubit 1: +1 for |x0⟩, -1 for |x1⟩)
+  const expZ1 = p00 - p01 + p10 - p11;
+
+  // ⟨Z0Z1⟩ = p00 - p01 - p10 + p11
+  const expZ0Z1 = p00 - p01 - p10 + p11;
+
+  // ⟨X0X1⟩ — requires Hadamard basis rotation on both qubits
+  // H⊗H rotated basis: measure in X basis
+  // X⊗X eigenstates: |++⟩, |+-⟩, |-+⟩, |--⟩
+  // H|0⟩=|+⟩=(|0⟩+|1⟩)/√2, H|1⟩=|-⟩=(|0⟩-|1⟩)/√2
+  // After H⊗H on psi:
+  const inv2 = 0.5;
+  const rpp = inv2 * (psi[0] + psi[1] + psi[2] + psi[3]);
+  const rpm = inv2 * (psi[0] - psi[1] + psi[2] - psi[3]);
+  const rmp = inv2 * (psi[0] + psi[1] - psi[2] - psi[3]);
+  const rmm = inv2 * (psi[0] - psi[1] - psi[2] + psi[3]);
+  // ⟨X0X1⟩ = |r++|² - |r+-|² - |r-+|² + |r--|²
+  const expX0X1 = rpp**2 - rpm**2 - rmp**2 + rmm**2;
+
+  return { expI, expZ0, expZ1, expZ0Z1, expX0X1 };
+}
+
+export function computeEnergy(theta1, theta2) {
+  const c0 = -1.052373245772859;
+  const c1 =  0.39793742484318045;
+  const c2 = -0.39793742484318045;
+  const c3 = -0.01128010425623538;
+  const c4 =  0.18093119978423156;
+
+  const psi = computeStatevector(theta1, theta2);
+  const { expI, expZ0, expZ1, expZ0Z1, expX0X1 } = computeExpectations(psi);
+
+  const energy = c0 * expI + c1 * expZ0 + c2 * expZ1 + c3 * expZ0Z1 + c4 * expX0X1;
+  return energy;
+}
+
+export function getContributions(theta1, theta2) {
+  const c0 = -1.052373245772859;
+  const c1 =  0.39793742484318045;
+  const c2 = -0.39793742484318045;
+  const c3 = -0.01128010425623538;
+  const c4 =  0.18093119978423156;
+
+  const psi = computeStatevector(theta1, theta2);
+  const { expI, expZ0, expZ1, expZ0Z1, expX0X1 } = computeExpectations(psi);
+
+  return {
+    'c₀·⟨I⟩':   { value: c0 * expI,    coeff: c0, expect: expI },
+    'c₁·⟨Z₀⟩':  { value: c1 * expZ0,   coeff: c1, expect: expZ0 },
+    'c₂·⟨Z₁⟩':  { value: c2 * expZ1,   coeff: c2, expect: expZ1 },
+    'c₃·⟨Z₀Z₁⟩':{ value: c3 * expZ0Z1, coeff: c3, expect: expZ0Z1 },
+    'c₄·⟨X₀X₁⟩':{ value: c4 * expX0X1, coeff: c4, expect: expX0X1 },
+  };
+}
+```
+
+---
+
+## 3.3 Energy Landscape Facts
+
+For the terrain rendering, pre-sample the energy function on a grid. Key values:
+
+| Region | Energy range | Visual |
+|--------|-------------|--------|
+| Snow peaks | > -0.8 | White/grey rocky |
+| Rocky highland | -0.8 to -1.2 | Brown/grey |
+| Green hills | -1.2 to -1.5 | Light green |
+| Lush valley | -1.5 to -1.75 | Deep green |
+| Golden valley | -1.75 to -1.84 | Yellow-green glow |
+| Ground state | < -1.84 | Gold with treasure |
+
+Known local minimum: near **(θ1=0, θ2=0)** → energy ≈ **-0.863** (a deliberate false valley)
+Known ground state vicinity: near **(θ1≈0, θ2≈π)** and **(θ1≈π, θ2≈0)** → energy ≈ **-1.857**
+
+---
+
+# PART 4 — OPTIMIZER IMPLEMENTATIONS (exact math required)
+
+## 4.1 optimizers.js
+
+```javascript
+// optimizers.js
+
+// COBYLA: gradient-free, checks simplex of nearby points
+// Simplified: evaluate energy at N nearby theta pairs, move to best
+export function cobylaStep(theta1, theta2, energyFn, stepSize = 0.15) {
+  const candidates = [];
+  const N = 8; // number of probe directions
+  for (let i = 0; i < N; i++) {
+    const angle = (2 * Math.PI * i) / N;
+    const t1 = theta1 + stepSize * Math.cos(angle);
+    const t2 = theta2 + stepSize * Math.sin(angle);
+    candidates.push({ t1, t2, e: energyFn(t1, t2) });
+  }
+  // Also evaluate current position
+  candidates.push({ t1: theta1, t2: theta2, e: energyFn(theta1, theta2) });
+  const best = candidates.reduce((a, b) => a.e < b.e ? a : b);
+  return {
+    theta1: best.t1,
+    theta2: best.t2,
+    energy: best.e,
+    explanation: `Checked ${N} nearby directions and moved to the best one (energy: ${best.e.toFixed(5)}).`
+  };
+}
+
+// SPSA: simultaneous perturbation stochastic approximation
+// Estimates gradient using two random perturbations
+export function spsaStep(theta1, theta2, energyFn, stepK = 1, a = 0.1, c = 0.15) {
+  // Decrease step sizes over iterations (typical SPSA schedule)
+  const ak = a / Math.pow(stepK + 1, 0.602);
+  const ck = c / Math.pow(stepK + 1, 0.101);
+
+  // Random ±1 perturbation vector (Bernoulli distribution)
+  const delta1 = Math.random() > 0.5 ? 1 : -1;
+  const delta2 = Math.random() > 0.5 ? 1 : -1;
+
+  const ePos = energyFn(theta1 + ck * delta1, theta2 + ck * delta2);
+  const eNeg = energyFn(theta1 - ck * delta1, theta2 - ck * delta2);
+
+  // Gradient estimate
+  const g1 = (ePos - eNeg) / (2 * ck * delta1);
+  const g2 = (ePos - eNeg) / (2 * ck * delta2);
+
+  const newT1 = theta1 - ak * g1;
+  const newT2 = theta2 - ak * g2;
+  const newE = energyFn(newT1, newT2);
+  return {
+    theta1: newT1,
+    theta2: newT2,
+    energy: newE,
+    explanation: `Used two random energy measurements to estimate the slope (SPSA). Moved ${ak.toFixed(4)} units in estimated downhill direction.`
+  };
+}
+
+// SLSQP: gradient descent using finite-difference gradient
+// Most precise, follows steepest descent
+export function slsqpStep(theta1, theta2, energyFn, stepSize = 0.12) {
+  const h = 0.01; // finite difference step
+  const e0  = energyFn(theta1, theta2);
+  const de1 = (energyFn(theta1 + h, theta2) - energyFn(theta1 - h, theta2)) / (2 * h);
+  const de2 = (energyFn(theta1, theta2 + h) - energyFn(theta1, theta2 - h)) / (2 * h);
+
+  // Normalize gradient and step
+  const gradNorm = Math.sqrt(de1 ** 2 + de2 ** 2) || 1;
+  const newT1 = theta1 - stepSize * (de1 / gradNorm);
+  const newT2 = theta2 - stepSize * (de2 / gradNorm);
+  const newE = energyFn(newT1, newT2);
+  return {
+    theta1: newT1,
+    theta2: newT2,
+    energy: newE,
+    explanation: `Calculated the exact slope at your position (∂E/∂θ₁=${de1.toFixed(4)}, ∂E/∂θ₂=${de2.toFixed(4)}) and stepped directly downhill.`
+  };
+}
+```
+
+---
+
+# PART 5 — SCORING SYSTEM (exact formula)
+
+## 5.1 scoring.js
+
+```javascript
+// scoring.js
+
+export const GROUND_ENERGY = -1.857275030202353;
+export const DIFFICULTY_THRESHOLDS = {
+  easy:      { unlock: -1.82, noiseAmp: 0,     stepMult: 1.2,  hints: 'full' },
+  normal:    { unlock: -1.84, noiseAmp: 0,     stepMult: 1.0,  hints: 'partial' },
+  challenge: { unlock: -1.85, noiseAmp: 0.003, stepMult: 0.8,  hints: 'minimal' }
+};
+
+export const BADGES = [
+  { name: 'Bronze Explorer', threshold: -1.82, color: '#cd7f32', emoji: '🥉' },
+  { name: 'Silver Climber',  threshold: -1.84, color: '#c0c0c0', emoji: '🥈' },
+  { name: 'Gold Seeker',     threshold: -1.85, color: '#FFD700', emoji: '🥇' },
+  { name: 'Quantum Master',  threshold: -1.856, color: '#9b59b6', emoji: '⚛️' },
+];
+
+export function computeScore({ bestEnergy, steps, helpsUsed, difficulty }) {
+  // Energy score: 0–5000 points based on closeness to ground state
+  const energyFraction = Math.max(0, (bestEnergy - (-0.5)) / (GROUND_ENERGY - (-0.5)));
+  const energyScore = Math.round(5000 * energyFraction);
+
+  // Efficiency bonus: fewer steps = more points (max 2000)
+  const stepPenalty = Math.min(steps, 100);
+  const efficiencyScore = Math.round(2000 * (1 - stepPenalty / 100));
+
+  // Self-reliance bonus: fewer angel helps = more points (max 1000)
+  const maxHelps = 19; // total across all angels
+  const helpPenalty = Math.min(helpsUsed, maxHelps);
+  const helpScore = Math.round(1000 * (1 - helpPenalty / maxHelps));
+
+  // Difficulty multiplier
+  const multiplier = difficulty === 'easy' ? 1.0 : difficulty === 'normal' ? 1.3 : 1.7;
+
+  const total = Math.round((energyScore + efficiencyScore + helpScore) * multiplier);
+
+  const badge = BADGES.slice().reverse().find(b => bestEnergy <= b.threshold) || null;
+
+  return { total, energyScore, efficiencyScore, helpScore, multiplier, badge };
+}
+```
+
+---
+
+# PART 6 — GAME FLOW (screen by screen)
+
+## Screen 1 — Start Screen
+
+**Visual:** Full viewport mountain valley illustration. Warm daylight. Snow peaks in distance. Treasure glints faintly in a valley. Explorer character stands at a trailhead.
+
+**Elements:**
+- Title: "VQE Mountain Quest"
+- Subtitle: "Find the hidden ground-state treasure of H₂"
+- Two buttons: **Start Quest** | **Skip Intro**
+- Bottom-right: difficulty selector (Easy / Normal / Challenge) with tooltip explaining each
+
+**Animation:** Gentle parallax scroll on mountain layers as mouse moves (subtle). Treasure pulses with a soft golden glow every 4 seconds.
+
+---
+
+## Screen 2 — Simple VQE Intro (skippable)
+
+Four concept cards, revealed one at a time with a "Next →" button:
+
+| Card | Title | Text |
+|------|-------|------|
+| 1 | What is VQE? | "Molecules have energy. VQE is a method to find the *lowest possible energy* — the ground state." |
+| 2 | The Quantum Circuit | "A quantum circuit creates a trial state for the molecule. It's like taking a guess at the molecular arrangement." |
+| 3 | Theta Parameters | "Theta (θ) values rotate qubits inside the circuit. Different theta = different trial state = different energy." |
+| 4 | The Optimizer | "An optimizer looks at how energy changes when theta changes — and suggests better values. It's your guide on the mountain." |
+
+**Skip button** always visible top-right. Progress dots at bottom.
+
+---
+
+## Screen 3 — Choose Your Path
+
+Two path cards with visual distinction:
+
+### Path A: Simple Molecular Ansatz
+- Tag: ⭐ Recommended for beginners
+- Description: "A smooth trail with clear terrain. Best for understanding VQE step by step."
+- Circuit shown: Ry(θ1) → Ry(θ2) → CNOT
+- Trail preview: smooth winding path
+
+### Path B: UCCSD-Inspired Path
+- Tag: 🧪 Chemistry challenge mode
+- Description: "A zig-zag route through a more complex optimizer landscape. Same H₂ molecule — harder navigation."
+- Mechanical difference from Path A: **SPSA noise is doubled**, **COBYLA step size is halved**, the optimizer trail is noisier, and local minimum trap at (0,0) is more prominent (energy landscape is lightly perturbed by ±0.005 additive noise per evaluation to simulate real UCCSD variability)
+- Disclaimer shown in card: *"This is an educational simplification, not full UCCSD."*
+
+---
+
+## Screen 4 — Main Game
+
+### Layout
+
+**Desktop (≥768px):** Two-column split
+- Left 60%: Mountain / Energy Landscape (canvas)
+- Right 40%: Controls + Learning panels (scrollable)
+
+**Mobile (<768px):** Single column
+- Top: mini landscape (compressed canvas, 200px height)
+- Below: tabbed panels (Controls | Learn | Info)
+- Compass wheels replaced with labeled sliders
+
+### Left Panel — Energy Landscape (Canvas 2D)
+
+**Rendering method:** HTML5 Canvas 2D. Pre-compute a 200×200 grid of energy values. Map to terrain colors. Draw once on mount, update player position overlay on each theta change.
+
+**Terrain rendering steps:**
+1. Pre-sample: `for i in 0..199, j in 0..199: grid[i][j] = computeEnergy(thetaMap(i), thetaMap(j))`
+   - θ maps from 0 to 2π for both axes
+2. Color-map each cell using the energy-to-color table (Part 3.3)
+3. Draw contour lines at energy levels: -0.8, -1.0, -1.2, -1.4, -1.5, -1.6, -1.7, -1.75, -1.80, -1.84
+4. Apply shading: cells at energy E get brightness adjusted by ±10% based on gradient magnitude (creates pseudo-3D lighting)
+5. Apply fog overlay using radial gradients — fog density decreases as player's best energy improves
+6. Draw player dot (animated explorer sprite or simple circle with compass rose)
+7. Draw footprint trail (see Section 9)
+8. Draw treasure (fog-dependent reveal, see Section 8)
+
+**Coordinate mapping:**
+- Canvas pixel (px, py) maps to theta space: `θ1 = (px/width) * 2π`, `θ2 = (py/height) * 2π`
+- Player position: `px = (θ1 / 2π) * width`, `py = (θ2 / 2π) * height`
+
+---
+
+# PART 7 — THETA CONTROLS
+
+## Desktop: Compass Wheels
+
+Two circular compass wheels — one for θ1, one for θ2.
+
+**Interaction spec:**
+- User clicks and drags on the wheel rim to rotate
+- Drag direction (clockwise/counterclockwise) increases/decreases theta
+- `mousedown` on wheel → start tracking `mousemove`
+- Calculate angle from wheel center to mouse position: `angle = Math.atan2(mouse.y - center.y, mouse.x - center.x)`
+- Map angle directly to theta (−π to +π, continuous)
+- On `mouseup` or `mouseleave` → stop tracking
+- Display current theta value in degrees and radians below wheel
+- Compass rose (N/E/S/W) is decorative — theta value is the functional output
+
+**Visual:** Circular dial, mountain/compass aesthetic. Current direction indicated by a needle. Warm brown/green color scheme.
+
+## Mobile: Sliders
+
+- `<input type="range" min="-3.14159" max="3.14159" step="0.01">`
+- Labels: "θ₁ = X.XXX rad" and "θ₂ = X.XXX rad"
+- Large touch targets (min 44px height)
+
+## Live Display (always visible)
+
+```
+θ₁: 1.234 rad    θ₂: 2.567 rad
+Current Energy: -1.7423
+Best Energy:    -1.8201
+Steps taken:    14
+```
+
+Energy updates <50ms after any theta change.
+
+---
+
+# PART 8 — HIDDEN TREASURE SYSTEM
+
+## Treasure Position
+
+On each new game session, generate a treasure position:
+
+```javascript
+function generateTreasurePosition() {
+  // Ground state is near theta1=0, theta2=π (and equivalent points)
+  // Randomize within a small radius of the true minimum
+  const baseTheta1 = 0.05 * (Math.random() - 0.5); // ±0.025
+  const baseTheta2 = Math.PI + 0.05 * (Math.random() - 0.5); // π ± 0.025
+  // Verify energy is still below -1.84
+  // (it will be — this radius is safe)
+  return { theta1: baseTheta1, theta2: baseTheta2 };
+}
+```
+
+This ensures the treasure is always scientifically near the ground state but not pixel-identical each game.
+
+## Fog / Reveal System
+
+| Player best energy | Fog opacity | Treasure visibility |
+|-------------------|-------------|---------------------|
+| > -1.50 | 95% | Nothing visible |
+| -1.50 to -1.65 | 80% | Faint valley shape through fog |
+| -1.65 to -1.75 | 60% | Valley visible, golden shimmer faint |
+| -1.75 to -1.80 | 35% | Golden glow pulsing |
+| -1.80 to -1.84 | 15% | Treasure silhouette visible |
+| < unlock threshold | 0% | Treasure opens — modal triggers |
+
+Fog is rendered as radial gradient overlays on canvas. Update fog opacity whenever `bestEnergy` changes.
+
+---
+
+# PART 9 — FOOTPRINT TRAIL
+
+Each theta position visited leaves a footprint on the canvas.
+
+Max trail length: 40 points. When exceeded, oldest points fade out.
+
+| Optimizer | Trail style | Color | Notes |
+|-----------|------------|-------|-------|
+| Manual | Solid dots | Blue (#3B82F6) | Even spacing |
+| COBYLA | Connected dots, slight curve | Green (#10B981) | Probing pattern visible |
+| SPSA | Jagged zigzag line | Orange (#F59E0B) | Noisy path, random zigzags |
+| SLSQP | Smooth gradient line | Purple (#8B5CF6) | Clean descent curve |
+
+**Rendering:** Draw lines between consecutive trail points. Fade opacity from 1.0 (newest) to 0.2 (oldest) linearly. SPSA points get slight random jitter of ±3px to reinforce noise character.
+
+**State handoff rule:** When switching from manual play to angel optimizer, the optimizer starts from the CURRENT theta1/theta2 position. Trail continues unbroken.
+
+---
+
+# PART 10 — ANGEL OPTIMIZER HELPERS
+
+## Token Limits
+
+| Angel | Optimizer | Max uses | Step behavior |
+|-------|-----------|----------|---------------|
+| Aria (COBYLA) | COBYLA | 7 | 8-probe compass check |
+| Stormy (SPSA) | SPSA | 7 | Stochastic gradient |
+| Prism (SLSQP) | SLSQP | 5 | Exact gradient descent |
+
+## Interaction Rules
+
+- One step per button click (no autoplay, no loops)
+- 1.5 second cooldown between clicks (button grays out)
+- Optimizer uses current (θ1, θ2) as starting point
+- After each step: show "Why I moved" explanation
+- Show remaining tokens as icons (e.g. ⭐⭐⭐⭐⭐ remaining)
+
+## Visual Characters
+
+| Name | Appearance | Personality |
+|------|-----------|-------------|
+| Aria | Soft blue dress, gentle wings | Patient, methodical |
+| Stormy | Orange hair, storm cloud wings | Energetic, chaotic |
+| Prism | Purple coat, crystal wings | Precise, analytical |
+
+Each angel has 3 different dialogue messages that rotate. Examples:
+
+**Aria (COBYLA):** "I checked 8 nearby paths — this one slopes downward." / "Slow and steady! I found a safer route." / "The terrain nearby told me where to step."
+
+**Stormy (SPSA):** "I threw two darts and read the slope! Quick!" / "Randomness can be smart — trust me." / "Noisy but effective. Let's go!"
+
+**Prism (SLSQP):** "The gradient here is (∂E/∂θ₁, ∂E/∂θ₂) — I stepped exactly downhill." / "Mathematics never lies. Steepest descent engaged." / "Precision is power."
+
+---
+
+# PART 11 — LOCAL MINIMA SYSTEM
+
+## Known Local Minimum
+
+At θ1 ≈ 0, θ2 ≈ 0: energy ≈ -0.863 (a clearly visible valley on the map)
+
+## Detection + Teaching
+
+When player's best energy is between -0.80 and -1.00 AND no further improvement in last 5 steps:
+
+1. Show a gentle popup overlay on the mountain: "This valley looks like the bottom... but is it?"
+2. VQE Loop Panel highlights: ⚠️ Possible local minimum detected
+3. Guide message (Aria appears): "Sometimes the mountain has false valleys. Try exploring in a very different direction — jump to a completely new region!"
+4. After player escapes (finds energy < -1.40): "You found a deeper valley! That shallow one was a **local minimum** — a false bottom."
+
+The term "local minimum" is introduced ONLY after the player has experienced it firsthand.
+
+---
+
+# PART 12 — HOT/COLD HINT SYSTEM
+
+After every theta change, show a directional hint:
+
+| Energy change | Icon | Message |
+|--------------|------|---------|
+| Improved > 0.05 | ⬇️🔥 | "Strong downhill! Keep going this direction!" |
+| Improved 0.01–0.05 | ⬇️ | "Going downhill — energy improved." |
+| Improved < 0.01 | ↘️ | "Tiny improvement. Try a larger step." |
+| No change | ➡️ | "Flat ground. Move more boldly." |
+| Worsened < 0.01 | ↗️ | "Slight uphill. You can try here or go back." |
+| Worsened > 0.01 | ⬆️ | "Climbing uphill — energy got higher." |
+| Worsened > 0.05 | ⬆️❄️ | "Moving away from the valley! Turn around." |
+| Energy < -1.75 | 🔥🔥 | "You're close! The treasure is near!" |
+
+Show for 3 seconds, then fade. Never show more than one at a time.
+
+---
+
+# PART 13 — VQE LOOP PANEL
+
+Always visible on right panel. Shows the 4-step VQE loop with current step highlighted.
+
+```
+VQE Loop:
+[1] ⚛️ Prepare quantum state      ← highlight when theta changes
+[2] 📏 Measure energy              ← highlight when energy computed
+[3] 🔄 Update theta                ← highlight 0.5s after energy shown
+[4] 🔁 Repeat until minimum       ← highlight when optimizer step done
+```
+
+**Step advance logic:**
+1. User moves theta → step 1 highlights for 0.5s
+2. Energy computed → step 2 highlights for 0.5s
+3. After display → step 3 highlights for 0.5s
+4. If optimizer was used → step 4 highlights for 1s
+5. Returns to idle state (all dim) between interactions
+
+This creates a live visual rhythm that teaches the VQE algorithm through repetition.
+
+---
+
+# PART 14 — LIVE CIRCUIT VIEW
+
+A small schematic diagram (SVG or Canvas) always visible:
+
+```
+|0⟩ ─── Ry(θ₁) ────●──── measure
+                    │
+|1⟩ ─── Ry(θ₂) ────⊕──── measure
+```
+
+- θ₁ and θ₂ values update live as dials change
+- CNOT gate shown as: control qubit = filled dot (●), target = circle-plus (⊕)
+- Highlight the gate currently "active" in sync with VQE Loop Panel step 1
+
+---
+
+# PART 15 — HAMILTONIAN PANEL
+
+Collapsible panel (closed by default). When opened:
+
+```
+H = c₀·I + c₁·Z₀ + c₂·Z₁ + c₃·Z₀Z₁ + c₄·X₀X₁
+
+Term          Coeff      ⟨Op⟩       Contribution
+────────────────────────────────────────────────
+c₀·⟨I⟩      -1.0524    1.0000     -1.0524
+c₁·⟨Z₀⟩    +0.3979    +0.4123    +0.1641
+c₂·⟨Z₁⟩    -0.3979    -0.4123    +0.1641
+c₃·⟨Z₀Z₁⟩  -0.0113    +0.3299    -0.0037
+c₄·⟨X₀X₁⟩  +0.1809    -0.8812    -0.1595
+────────────────────────────────────────────────
+Total Energy:                       -1.7234
+```
+
+All values update live. A small "ℹ" tooltip on each term explains what it means in plain English.
+
+---
+
+# PART 16 — MINI MAP
+
+Fixed to bottom-left corner of the landscape canvas. 100×100 pixels.
+
+**Contents:**
+- Downsampled version of the pre-computed energy heatmap (20×20 grid is enough)
+- Player dot (white, 3px)
+- Treasure region (gold star, 2px, visible only when fog partially lifted ≥50%)
+- Footprint trail (1px dots, same colors as main trail)
+- Fog overlay matching main canvas (simplified)
+- Label: "Map" in top-left corner
+
+Player dot position tracks (θ1, θ2) in real time.
+
+---
+
+# PART 17 — STATE QUALITY METER
+
+Displayed as a percentage bar on the right panel.
+
+```
+Quantum State Quality: 74%
+████████████████░░░░░░░░ 
+
+Ground-State Match
+```
+
+**Calculation:**
+```javascript
+function stateQuality(currentEnergy) {
+  const worstEnergy = -0.5;   // approximate worst case
+  const bestEnergy = -1.857275;
+  const frac = (currentEnergy - worstEnergy) / (bestEnergy - worstEnergy);
+  return Math.max(0, Math.min(100, Math.round(frac * 100)));
+}
+```
+
+Color of bar: red (0–40%) → orange (40–70%) → yellow (70–85%) → green (85–100%)
+
+---
+
+# PART 18 — TREASURE MODAL (Win Screen)
+
+Triggered when: `currentEnergy <= difficultyThreshold`
+
+**Content:**
+
+```
+🏆 Ground State Found!
+
+You discovered the H₂ ground-state energy!
+
+Best Energy:     -1.8491 Hartree
+True Ground State: -1.8573 Hartree
+Accuracy:         99.5%
+
+θ₁: 0.031 rad   θ₂: 3.108 rad
+Steps taken: 23
+Angel helps used: 4
+
+Score: 8,240
+Badge: 🥇 Gold Seeker
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━
+What you just did = VQE:
+
+You prepared quantum states → measured energy →
+updated theta → repeated until minimum.
+That's exactly how quantum computers find molecular energies.
+━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+[Compare Optimizer Paths]   [Reflect & Learn]   [Play Again]
+```
+
+---
+
+# PART 19 — OPTIMIZER COMPARISON REPLAY
+
+Available after winning. Shows all three optimizer paths on the same mountain simultaneously.
+
+**Implementation:** During every game session, silently run all three optimizers from the SAME starting theta (the player's initial theta1, theta2), storing 20 steps each. Do this in a background useEffect after game starts, so paths are ready when win screen appears.
+
+Replay view:
+- Same energy landscape canvas
+- Three colored animated trails drawn simultaneously:
+  - Green: COBYLA (8-probe zig-zag visible)
+  - Orange: SPSA (noisy random walk)
+  - Purple: SLSQP (smooth descent)
+- Speed control: Slow / Normal / Fast
+- Tooltip on each trail shows step number and energy
+- Comparison table below:
+
+| Optimizer | Final Energy | Steps to -1.84 | Style |
+|-----------|-------------|----------------|-------|
+| COBYLA | -1.8441 | 14 | Methodical |
+| SPSA | -1.8389 | 19 | Noisy |
+| SLSQP | -1.8487 | 11 | Precise |
+
+---
+
+# PART 20 — REFLECTION SCREEN (NEW — NOT IN V2)
+
+After closing treasure modal or clicking "Reflect & Learn":
+
+A beautiful full-screen summary that maps gameplay moments to VQE concepts.
+
+Eight panels, each with:
+- A concept name
+- "What happened in your game:" (personalized based on session data)
+- "What this means in real VQE:"
+
+| Panel | Concept | Game moment | VQE reality |
+|-------|---------|-------------|------------|
+| 1 | Energy landscape | "You walked across a mountain of energy values" | Molecules have a continuous energy surface |
+| 2 | Ground state | "The treasure was at the lowest valley" | Ground state = minimum energy configuration |
+| 3 | Trial state | "Each theta setting = a different guess" | Ansatz circuits create parameterized trial states |
+| 4 | Theta parameters | "Rotating the dials changed your position" | θ values control quantum gate rotations |
+| 5 | Measurement | "Energy updated every step" | Quantum computers measure expectation values |
+| 6 | Optimization | "Angels guided you downhill" | Classical optimizers update θ values |
+| 7 | Local minimum | (shown only if player encountered one) "That shallow valley fooled you briefly" | VQE can get trapped in local minima |
+| 8 | The VQE loop | "Prepare → Measure → Update → Repeat" | The full VQE algorithm loop |
+
+End of reflection:
+
+> "Real VQE runs on quantum hardware — but the idea is exactly what you just did."
+
+Share button: generates a static results card (HTML canvas → PNG download) with badge, score, and best energy.
+
+---
+
+# PART 21 — PERSISTENCE & SAVE STATE
+
+Use `localStorage` for session persistence.
+
+```javascript
+// storage.js
+const KEY = 'vqe_save';
+
+export function saveGame(state) {
+  localStorage.setItem(KEY, JSON.stringify({
+    bestEnergy: state.bestEnergy,
+    badge: state.badge,
+    score: state.score,
+    difficulty: state.difficulty,
+    steps: state.steps,
+    savedAt: Date.now()
+  }));
+}
+
+export function loadGame() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return null;
+    const data = JSON.parse(raw);
+    // Only restore if saved < 24h ago
+    if (Date.now() - data.savedAt > 86400000) return null;
+    return data;
+  } catch { return null; }
+}
+
+export function clearGame() {
+  localStorage.removeItem(KEY);
+}
+```
+
+On load: if a saved game exists, show a "Resume Quest" button on the start screen alongside "New Quest."
+
+---
+
+# PART 22 — ACCESSIBILITY
+
+- All interactive elements have `aria-label` attributes
+- Compass wheels have keyboard alternatives: Arrow keys adjust theta by 0.1 rad when focused
+- `role="status"` on the live energy display for screen reader announcements
+- Color is never the ONLY indicator — icons always accompany color feedback
+- Minimum touch target: 44×44px on mobile
+- Focus ring visible on all keyboard-navigable elements
+- VQE Loop Panel has `aria-live="polite"` so step changes are announced
+
+---
+
+# PART 23 — VISUAL DESIGN SPEC
+
+## Color Palette
+
+```
+Mountain snow:     #F8F9FA  (near-white)
+Rocky highland:    #8B7355  (warm brown)
+Green hills:       #6B9E45  (natural green)
+Lush valley:       #2E7D32  (deep forest)
+Golden valley:     #F9A825  (warm gold)
+Ground state:      #FF8F00  (amber treasure)
+Sky:               #87CEEB → #E0F4FF (gradient)
+Fog/cloud:         rgba(255,255,255,0.7)
+
+UI Primary:        #2D5016  (deep forest green)
+UI Accent:         #F9A825  (gold)
+UI Surface:        #FFFEF7  (warm white)
+UI Border:         #D4C5A9  (parchment)
+UI Text:           #1A1A1A
+UI Text Muted:     #5C5C3D
+```
+
+## Typography
+
+- Headings: "Merriweather" (serif, Google Fonts) — adventure/storybook feel
+- Body/UI: "Inter" (sans-serif, Google Fonts) — clean and readable
+- Numbers/values: monospace segments (e.g., `font-variant-numeric: tabular-nums`)
+
+## No dark mode required. Light warm theme only.
+
+---
+
+# PART 24 — CHALLENGE MODE NOISE
+
+For Challenge difficulty: add Gaussian noise to energy measurements.
+
+```javascript
+function gaussianNoise(amplitude = 0.003) {
+  // Box-Muller transform
+  const u1 = Math.random(), u2 = Math.random();
+  const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+  return amplitude * z;
+}
+
+export function computeEnergyWithNoise(theta1, theta2, difficulty) {
+  const clean = computeEnergy(theta1, theta2);
+  if (difficulty !== 'challenge') return clean;
+  return clean + gaussianNoise(0.003);
+}
+```
+
+Noise is applied to all measurements EXCEPT the final "best energy" display on win screen (to keep score fair).
+
+---
+
+# PART 25 — FINAL BUILD REQUIREMENTS
+
+- `npm install && npm run dev` must work with zero errors
+- No placeholder `// TODO` comments left in code
+- No console.log in production build
+- No missing component imports
+- All components are functional React components with hooks
+- Energy computed in `h2Energy.js` must be importable and testable independently
+- `computeEnergy(0, Math.PI)` must return approximately `-1.857275` (verify this)
+- Canvas pre-computation happens in a `useEffect` with `[]` deps (runs once)
+- All state managed in `App.jsx` with context or prop drilling (no external state lib needed)
+- Mobile layout tested at 375px width
+- Tailwind purge configured correctly so all used classes survive build
+
+---
+
+# PART 26 — WHAT THE STUDENT SHOULD FEEL
+
+At the end, the student should be able to say:
+
+1. ✅ "VQE searches for the lowest energy of a molecule — like finding the deepest valley."
+2. ✅ "Theta values control the quantum circuit — like turning a compass dial."
+3. ✅ "Optimizers help by suggesting which direction is downhill."
+4. ✅ "COBYLA checks nearby, SPSA uses randomness, SLSQP uses exact slope."
+5. ✅ "Sometimes you get stuck in a false valley — that's called a local minimum."
+6. ✅ "The loop is: prepare → measure → update → repeat."
+7. ✅ "The ground state is real — and the energy I found matches real quantum chemistry."
+
+If a student can say all seven of these after playing for 20 minutes, this game has succeeded.
+
+---
+
+*End of VQE Mountain Quest Master Prompt V3*
